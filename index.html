@@ -1,347 +1,243 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Calendar, CheckCircle2, BookOpen, Activity, AlertCircle, 
-  Coffee, Moon, Sun, Dumbbell, Thermometer, Droplet,
-  Utensils, ShieldAlert, ChevronDown, ChevronUp, Trophy,
-  Settings, Share, PlusCircle
-} from 'lucide-react';
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Z体质助手</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2964/2964514.png">
+    
+    <!-- 引入 React 和 Tailwind -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入图标库 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
 
-/**
- * Z的体质改善助手 - 移动端适配版
- * 包含 PWA 优化和 iOS 安全区适配
- */
+    <style>
+        body { 
+            -webkit-tap-highlight-color: transparent; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f9fafb;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        /* 隐藏滚动条但允许滚动 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .safe-pb { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
 
-// --- 数据内容 (保持不变) ---
-const GUIDE_CONTENT = {
-  analysis: {
-    tcm: {
-      title: "中医体质分析",
-      type: "阳虚寒凝 + 气血两虚",
-      symptoms: ["手脚长年冰凉", "痛经剧烈", "容易疲劳/晕厥", "月经周期长/量少色鲜"],
-      cause: "先天不足 + 脾胃运化失常 → 气血生化乏源"
-    },
-    western: {
-      title: "西医体质分析",
-      issues: [
-        { name: "痛经晕厥机制", detail: "前列腺素高 → 剧痛 → 迷走神经反应 → 血压骤降" },
-        { name: "营养/代谢", detail: "蛋白质严重缺乏(25g/天) → 肌肉少 → 产热差/低血压" },
-        { name: "甲状腺背景", detail: "抗体高(桥本倾向) + T3/T4偏低 = 代谢压抑" }
-      ]
-    },
-    logic: "缺蛋白 → 没肌肉 → 产热差/低血压 → 叠加经期疼痛 → 晕厥"
-  },
-  goals: [
-    { phase: "短期 (1-3月)", focus: "防晕厥 & 补营养", items: ["痛经即刻吃布洛芬400mg", "蛋白提到80g/天", "补Selen/VitD", "11点前睡"] },
-    { phase: "中期 (3-6月)", focus: "增肌 & 提代谢", items: ["肌肉明显增加", "手脚回暖40%", "低血压改善", "抗体下降"] },
-    { phase: "长期 (6-12月)", focus: "体质质变", items: ["接近平和体质", "痛经消失/极轻", "精力充沛", "不易生病"] }
-  ],
-  dosAndDonts: {
-    dos: ["晨起姜枣茶", "带便当(肉够多)", "11点前睡", "保暖(袜子)", "运动后补蛋白"],
-    donts: ["零食当午餐", "熬夜", "生冷/冰饮", "空腹运动", "痛极了才吃药"]
-  },
-  timeline: [
-    { time: "第1-2周", desc: "适应期。建立饮食习惯，精力微升。" },
-    { time: "第3-4周", desc: "启动期。开始力量训练，睡眠变好。" },
-    { time: "第8周", desc: "变化期。手脚变暖，肌肉轮廓初现。" },
-    { time: "3个月", desc: "巩固期。体质明显改善，不再怕冷。" },
-    { time: "6个月", desc: "蜕变期。告别晕厥，精力充沛。" }
-  ]
-};
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { 
+            Calendar, CheckCircle2, BookOpen, Activity, AlertCircle, 
+            Coffee, Moon, Sun, Dumbbell, Thermometer, Droplet,
+            Utensils, ShieldAlert, ChevronDown, ChevronUp, Trophy,
+            Settings, PlusCircle
+        } = lucide;
 
-// --- UI 组件 ---
+        // --- 数据内容 ---
+        const GUIDE_CONTENT = {
+            goals: [
+                { phase: "短期 (1-3月)", items: ["痛经即刻吃布洛芬400mg", "蛋白提到80g/天", "补Selen/VitD", "11点前睡"] },
+                { phase: "中期 (3-6月)", items: ["肌肉明显增加", "手脚回暖40%", "低血压改善", "抗体下降"] },
+                { phase: "长期 (6-12月)", items: ["接近平和体质", "痛经消失/极轻", "精力充沛", "不易生病"] }
+            ],
+            dosAndDonts: {
+                dos: ["晨起姜枣茶", "带便当(肉够多)", "11点前睡", "保暖(袜子)", "运动后补蛋白"],
+                donts: ["零食当午餐", "熬夜", "生冷/冰饮", "空腹运动", "痛极了才吃药"]
+            }
+        };
 
-const ProgressBar = ({ current, total }) => (
-  <div className="w-full bg-gray-100 rounded-full h-2 mb-3 overflow-hidden">
-    <div 
-      className="bg-rose-500 h-full rounded-full transition-all duration-500 ease-out" 
-      style={{ width: `${total > 0 ? (current / total) * 100 : 0}%` }}
-    />
-  </div>
-);
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('today');
+            const [periodMode, setPeriodMode] = useState(false);
+            const [workoutMode, setWorkoutMode] = useState(false);
+            const [checkIns, setCheckIns] = useState({});
+            const [openGuide, setOpenGuide] = useState(null);
 
-const AccordionItem = ({ title, children, isOpen, onClick, highlight = false }) => (
-  <div className={`border rounded-xl mb-3 overflow-hidden transition-all ${highlight ? 'border-rose-200 shadow-sm' : 'border-gray-100'}`}>
-    <button 
-      className={`w-full flex items-center justify-between p-4 transition-colors ${isOpen ? 'bg-gray-50' : 'bg-white'}`}
-      onClick={onClick}
-    >
-      <span className={`font-semibold text-sm ${highlight ? 'text-rose-600' : 'text-gray-700'}`}>{title}</span>
-      {isOpen ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
-    </button>
-    {isOpen && <div className="p-4 bg-white border-t border-gray-100 text-sm leading-relaxed">{children}</div>}
-  </div>
-);
+            // 初始化图标
+            useEffect(() => {
+                lucide.createIcons();
+            }, [activeTab, periodMode, workoutMode, openGuide]);
 
-// --- 主程序 ---
+            // 读取数据
+            useEffect(() => {
+                const saved = localStorage.getItem('z_health_data');
+                if (saved) setCheckIns(JSON.parse(saved));
+            }, []);
 
-export default function ZHealthAppMobile() {
-  const [activeTab, setActiveTab] = useState('today');
-  const [periodMode, setPeriodMode] = useState(false);
-  const [workoutMode, setWorkoutMode] = useState(false);
-  const [checkIns, setCheckIns] = useState({});
-  const [openGuideSection, setOpenGuideSection] = useState(null);
-  const [showInstallGuide, setShowInstallGuide] = useState(false);
+            const saveCheckIn = (id) => {
+                const date = new Date().toISOString().split('T')[0];
+                const newCheckIns = { ...checkIns };
+                if (!newCheckIns[date]) newCheckIns[date] = {};
+                newCheckIns[date][id] = !newCheckIns[date][id];
+                setCheckIns(newCheckIns);
+                localStorage.setItem('z_health_data', JSON.stringify(newCheckIns));
+            };
 
-  // 初始化加载
-  useEffect(() => {
-    const savedData = localStorage.getItem('z_health_checkins_v2');
-    if (savedData) setCheckIns(JSON.parse(savedData));
-  }, []);
+            const getTasks = () => {
+                let list = [
+                    { id: 'water', label: '晨起温水', sub: '唤醒肠胃', icon: 'droplet', cat: 'norm' },
+                    { id: 'bf_pro', label: '早餐25g蛋白', sub: '鸡蛋+Skyr', icon: 'utensils', cat: 'norm' },
+                    { id: 'supps', label: 'VitD + Selen', sub: '护甲状腺', icon: 'activity', cat: 'norm' },
+                    { id: 'tea', label: '姜枣茶', sub: '温阳散寒', icon: 'coffee', cat: 'norm' },
+                    { id: 'lunch', label: '午餐吃肉/带饭', sub: '拒吃零食', icon: 'utensils', cat: 'norm' },
+                    { id: 'dinner', label: '晚餐吃肉+菜', sub: '准备便当', icon: 'utensils', cat: 'norm' },
+                    { id: 'soak', label: '泡脚+穿袜睡', sub: '保暖末梢', icon: 'thermometer', cat: 'norm' },
+                    { id: 'sleep', label: '23:00前睡觉', sub: '养肝血', icon: 'moon', cat: 'norm' },
+                ];
+                if (periodMode) {
+                    list.unshift(
+                        { id: 'meds', label: '有感即刻吃药', sub: '布洛芬400mg', icon: 'alert-circle', cat: 'urgent' },
+                        { id: 'warm', label: '腹部热敷', sub: '避免受寒', icon: 'thermometer', cat: 'urgent' }
+                    );
+                }
+                if (workoutMode) {
+                    list.push(
+                        { id: 'gym', label: '力量训练', sub: '大肌群', icon: 'dumbbell', cat: 'gym' },
+                        { id: 'shake', label: '练后补蛋白', sub: '黄金窗口', icon: 'activity', cat: 'gym' }
+                    );
+                }
+                return list;
+            };
 
-  const saveCheckIn = (date, key, value) => {
-    const newCheckIns = { ...checkIns };
-    if (!newCheckIns[date]) newCheckIns[date] = {};
-    newCheckIns[date][key] = value;
-    setCheckIns(newCheckIns);
-    localStorage.setItem('z_health_checkins_v2', JSON.stringify(newCheckIns));
-  };
+            const tasks = getTasks();
+            const todayStr = new Date().toISOString().split('T')[0];
+            const completed = tasks.filter(t => checkIns[todayStr]?.[t.id]).length;
+            const progress = Math.round((completed / tasks.length) * 100);
 
-  const getTodayStr = () => new Date().toISOString().split('T')[0];
-  const todayStr = getTodayStr();
-  const todayData = checkIns[todayStr] || {};
-
-  // 任务逻辑
-  const getTasks = () => {
-    let list = [
-      { id: 'water', label: '晨起温水', sub: '唤醒肠胃', cat: 'am', icon: Droplet },
-      { id: 'bf_protein', label: '早餐吃够25g蛋白', sub: '鸡蛋+全麦/Skyr', cat: 'am', icon: Utensils },
-      { id: 'supps', label: '补剂: VitD + Selen', sub: '护甲状腺', cat: 'am', icon: Activity },
-      { id: 'tea', label: '喝姜枣茶', sub: '温阳散寒', cat: 'am', icon: Coffee },
-      { id: 'lunch', label: '午餐吃肉/带便当', sub: '拒绝零食当正餐', cat: 'noon', icon: Utensils },
-      { id: 'dinner', label: '晚餐吃肉+蔬菜', sub: '准备明日便当', cat: 'pm', icon: Utensils },
-      { id: 'soak', label: '泡脚+穿袜睡', sub: '保暖末梢', cat: 'pm', icon: Thermometer },
-      { id: 'sleep', label: '23:00前睡觉', sub: '养肝血/恢复', cat: 'pm', icon: Moon },
-    ];
-    if (periodMode) {
-      list.unshift(
-        { id: 'urgent_meds', label: '刚有感立即吃药', sub: '布洛芬400mg防晕厥', cat: 'urgent', icon: AlertCircle },
-        { id: 'warm', label: '腹部热敷', sub: '避免受寒', cat: 'urgent', icon: Thermometer }
-      );
-    }
-    if (workoutMode) {
-      list.push(
-        { id: 'gym', label: '力量训练', sub: '深蹲/硬拉/大肌群', cat: 'gym', icon: Dumbbell },
-        { id: 'shake', label: '练后补充蛋白', sub: '黄金窗口期', cat: 'gym', icon: Activity }
-      );
-    }
-    return list;
-  };
-
-  const tasks = getTasks();
-  const completed = tasks.filter(t => todayData[t.id]).length;
-  const progress = Math.round((completed / tasks.length) * 100);
-
-  // --- 页面渲染 ---
-
-  const renderInstallGuide = () => (
-    <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-6 backdrop-blur-sm" onClick={() => setShowInstallGuide(false)}>
-      <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-in zoom-in duration-300" onClick={e => e.stopPropagation()}>
-        <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-          <PlusCircle className="text-rose-500"/> 安装到手机
-        </h3>
-        <div className="space-y-4 text-sm text-gray-600">
-          <p>无需下载，只需将此页面"添加到主屏幕"即可像App一样使用：</p>
-          <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
-            <strong className="block text-gray-800 mb-1">🍎 iPhone (Safari):</strong>
-            点击底部中间的 <Share className="w-4 h-4 inline mx-1"/> 分享按钮，下滑选择 <strong>"添加到主屏幕"</strong>。
-          </div>
-          <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
-            <strong className="block text-gray-800 mb-1">🤖 Android (Chrome):</strong>
-            点击右上角菜单，选择 <strong>"安装应用"</strong> 或 <strong>"添加到主屏幕"</strong>。
-          </div>
-        </div>
-        <button 
-          onClick={() => setShowInstallGuide(false)}
-          className="w-full mt-6 bg-rose-500 text-white py-3 rounded-xl font-bold hover:bg-rose-600 active:scale-95 transition-transform"
-        >
-          知道了
-        </button>
-      </div>
-    </div>
-  );
-
-  const renderToday = () => (
-    <div className="space-y-5 pb-24">
-      {/* 顶部概览 */}
-      <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 sticky top-2 z-10 backdrop-blur-md bg-white/90">
-        <div className="flex justify-between items-end mb-3">
-          <div>
-            <div className="text-gray-400 text-xs uppercase font-bold tracking-wider">Today's Progress</div>
-            <div className="text-3xl font-black text-gray-900">{progress}%</div>
-          </div>
-          {progress === 100 && <Trophy className="w-8 h-8 text-yellow-400 animate-bounce"/>}
-        </div>
-        <ProgressBar current={completed} total={tasks.length} />
-        
-        {/* 快捷开关 */}
-        <div className="grid grid-cols-2 gap-3 mt-4">
-          <button 
-            onClick={() => setPeriodMode(!periodMode)}
-            className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 ${
-              periodMode ? 'bg-rose-500 text-white shadow-rose-200 shadow-lg' : 'bg-gray-50 text-gray-500'
-            }`}
-          >
-            <Droplet className="w-4 h-4" />
-            {periodMode ? '经期模式 ON' : '经期模式 OFF'}
-          </button>
-          <button 
-            onClick={() => setWorkoutMode(!workoutMode)}
-            className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 ${
-              workoutMode ? 'bg-indigo-500 text-white shadow-indigo-200 shadow-lg' : 'bg-gray-50 text-gray-500'
-            }`}
-          >
-            <Dumbbell className="w-4 h-4" />
-            {workoutMode ? '训练日 ON' : '训练日 OFF'}
-          </button>
-        </div>
-      </div>
-
-      {/* 任务流 */}
-      <div className="space-y-3 px-1">
-        {tasks.map(task => {
-          const isDone = !!todayData[task.id];
-          const isUrgent = task.cat === 'urgent';
-          
-          return (
-            <div 
-              key={task.id}
-              onClick={() => {
-                // 触感反馈 (如果设备支持)
-                if (window.navigator && window.navigator.vibrate) window.navigator.vibrate(10);
-                saveCheckIn(todayStr, task.id, !isDone);
-              }}
-              className={`
-                relative overflow-hidden p-4 rounded-2xl flex items-center gap-4 transition-all duration-200 active:scale-[0.98] select-none
-                ${isDone ? 'bg-gray-50 border-gray-200 opacity-60' : 'bg-white shadow-sm border-gray-100'}
-                ${isUrgent && !isDone ? 'ring-2 ring-rose-500 bg-rose-50' : 'border'}
-              `}
-            >
-              {/* 左侧图标 */}
-              <div className={`
-                w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-colors
-                ${isDone ? 'bg-green-500 text-white' : isUrgent ? 'bg-rose-100 text-rose-500' : 'bg-gray-100 text-gray-400'}
-              `}>
-                {isDone ? <CheckCircle2 className="w-5 h-5"/> : <task.icon className="w-5 h-5"/>}
-              </div>
-
-              {/* 文字内容 */}
-              <div className="flex-1 min-w-0">
-                <div className={`font-bold text-sm truncate ${isDone ? 'text-gray-400 line-through' : 'text-gray-800'}`}>
-                  {task.label}
+            // --- 渲染部分 ---
+            
+            // 底部导航
+            const NavBar = () => (
+                <div className="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 flex justify-around py-3 pb-safe-bottom z-50">
+                    <button onClick={() => setActiveTab('today')} className={`flex flex-col items-center ${activeTab === 'today' ? 'text-rose-500' : 'text-gray-400'}`}>
+                        <i data-lucide="check-circle-2" className="w-6 h-6"></i>
+                        <span className="text-[10px] mt-1 font-bold">打卡</span>
+                    </button>
+                    <button onClick={() => setActiveTab('guide')} className={`flex flex-col items-center ${activeTab === 'guide' ? 'text-rose-500' : 'text-gray-400'}`}>
+                        <i data-lucide="book-open" className="w-6 h-6"></i>
+                        <span className="text-[10px] mt-1 font-bold">指南</span>
+                    </button>
+                    <button onClick={() => setActiveTab('stats')} className={`flex flex-col items-center ${activeTab === 'stats' ? 'text-rose-500' : 'text-gray-400'}`}>
+                        <i data-lucide="trophy" className="w-6 h-6"></i>
+                        <span className="text-[10px] mt-1 font-bold">统计</span>
+                    </button>
                 </div>
-                <div className="text-xs text-gray-400 truncate mt-0.5">{task.sub}</div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
+            );
 
-  const renderGuide = () => (
-    <div className="space-y-6 pb-24 px-1">
-      <div className="bg-gradient-to-br from-rose-500 to-orange-400 p-6 rounded-2xl text-white shadow-lg">
-        <h2 className="text-2xl font-bold mb-2">行动指南</h2>
-        <p className="text-rose-100 text-sm">你的随身健康说明书</p>
-      </div>
+            // 今日打卡页面
+            const TodayView = () => (
+                <div className="p-4 space-y-5 safe-pb animate-fade-in">
+                    {/* 头部状态 */}
+                    <div className="bg-white/90 backdrop-blur border border-gray-100 p-5 rounded-2xl shadow-sm sticky top-2 z-40">
+                        <div className="flex justify-between items-end mb-2">
+                            <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">今日完成度</span>
+                            <span className="text-3xl font-black text-gray-800">{progress}%</span>
+                        </div>
+                        <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                            <div className="bg-rose-500 h-full transition-all duration-500" style={{width: `${progress}%`}}></div>
+                        </div>
+                        <div className="flex gap-2 mt-4">
+                            <button onClick={() => setPeriodMode(!periodMode)} className={`flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all ${periodMode ? 'bg-rose-500 text-white shadow-lg shadow-rose-200' : 'bg-gray-50 text-gray-500'}`}>
+                                <i data-lucide="droplet" className="w-4 h-4"></i> 月经模式
+                            </button>
+                            <button onClick={() => setWorkoutMode(!workoutMode)} className={`flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all ${workoutMode ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-200' : 'bg-gray-50 text-gray-500'}`}>
+                                <i data-lucide="dumbbell" className="w-4 h-4"></i> 训练日
+                            </button>
+                        </div>
+                    </div>
 
-      <div>
-        <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 ml-1">病理与分析</h3>
-        <AccordionItem title="🤒 为什么会痛经晕厥？" isOpen={openGuideSection === 'why'} onClick={() => setOpenGuideSection(openGuideSection === 'why' ? null : 'why')}>
-          <div className="space-y-3">
-             <p className="text-gray-600">你的<span className="font-bold text-rose-500">剧烈痛经</span>触发了迷走神经反应，导致血压骤降，加上本身<span className="font-bold text-rose-500">长期低血压+气血不足</span>，大脑供血不足从而晕厥。</p>
-             <div className="bg-gray-50 p-3 rounded-lg text-xs text-gray-500">
-               核心对策：1. 痛经刚开始就吃止痛药阻断疼痛信号；2. 平时通过吃肉和运动把血压底子提上来。
-             </div>
-          </div>
-        </AccordionItem>
-        <AccordionItem title="🥩 为什么必须吃够蛋白质？" isOpen={openGuideSection === 'protein'} onClick={() => setOpenGuideSection(openGuideSection === 'protein' ? null : 'protein')}>
-           <p className="mb-2">你现在每天只吃25g，缺口巨大！(目标80g)。</p>
-           <p>蛋白质是肌肉的原料。没有肌肉就没有热量来源（怕冷），就没有泵血力量（低血压）。<span className="font-bold text-gray-900">不吃够肉，练再多也没用。</span></p>
-        </AccordionItem>
-      </div>
+                    {/* 任务列表 */}
+                    <div className="space-y-3">
+                        {tasks.map(t => {
+                            const isDone = !!checkIns[todayStr]?.[t.id];
+                            const isUrgent = t.cat === 'urgent';
+                            return (
+                                <div key={t.id} onClick={() => saveCheckIn(t.id)} 
+                                    className={`relative p-4 rounded-xl flex items-center gap-4 transition-all active:scale-95 select-none 
+                                    ${isDone ? 'bg-gray-50 opacity-60' : 'bg-white shadow-sm'}
+                                    ${isUrgent && !isDone ? 'ring-2 ring-rose-500 bg-rose-50' : ''}
+                                `}>
+                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${isDone ? 'bg-green-500 text-white' : (isUrgent ? 'bg-rose-100 text-rose-500' : 'bg-gray-100 text-gray-400')}`}>
+                                        {isDone ? <i data-lucide="check" className="w-5 h-5"></i> : <i data-lucide={t.icon} className="w-5 h-5"></i>}
+                                    </div>
+                                    <div>
+                                        <div className={`font-bold text-sm ${isDone ? 'line-through text-gray-400' : 'text-gray-800'}`}>{t.label}</div>
+                                        <div className="text-xs text-gray-400 mt-0.5">{t.sub}</div>
+                                    </div>
+                                </div>
+                            )
+                        })}
+                    </div>
+                </div>
+            );
 
-      <div>
-        <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 ml-1">阶段目标</h3>
-        <AccordionItem title="🚩 1-3个月：生存与防守" isOpen={openGuideSection === 'p1'} onClick={() => setOpenGuideSection(openGuideSection === 'p1' ? null : 'p1')} highlight>
-          <ul className="space-y-2 list-disc list-inside text-gray-700">
-            {GUIDE_CONTENT.goals[0].items.map((it, i) => <li key={i}>{it}</li>)}
-          </ul>
-        </AccordionItem>
-        <AccordionItem title="🚀 3-6个月：进攻与改变" isOpen={openGuideSection === 'p2'} onClick={() => setOpenGuideSection(openGuideSection === 'p2' ? null : 'p2')}>
-          <ul className="space-y-2 list-disc list-inside text-gray-700">
-             {GUIDE_CONTENT.goals[1].items.map((it, i) => <li key={i}>{it}</li>)}
-          </ul>
-        </AccordionItem>
-      </div>
-      
-      <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 text-center">
-        <p className="text-xs text-gray-500 mb-2">想把这个App装进手机？</p>
-        <button onClick={() => setShowInstallGuide(true)} className="text-rose-500 text-sm font-bold flex items-center justify-center gap-1">
-          <PlusCircle className="w-4 h-4"/> 点击查看教程
-        </button>
-      </div>
-    </div>
-  );
+            // 指南页面
+            const GuideView = () => (
+                <div className="p-4 space-y-4 safe-pb">
+                    <div className="bg-gradient-to-r from-rose-500 to-orange-400 p-6 rounded-2xl text-white shadow-lg mb-6">
+                        <h2 className="text-2xl font-bold flex items-center gap-2"><i data-lucide="activity"></i> 行动指南</h2>
+                        <p className="text-rose-100 text-sm mt-1">你的随身健康说明书</p>
+                    </div>
 
-  // --- 主布局 ---
-  
-  return (
-    <div className="min-h-screen bg-gray-50 font-sans text-gray-900 select-none safe-area-inset-top">
-      {/* 顶部安全区占位 (iOS PWA) */}
-      <div className="h-safe-top w-full bg-white/90 backdrop-blur-sm fixed top-0 z-50"></div>
+                    {['dos', 'goals'].map(section => (
+                        <div key={section} className="bg-white rounded-xl border border-gray-100 overflow-hidden shadow-sm">
+                            <div className="p-4 bg-gray-50 font-bold text-gray-700 flex items-center gap-2 uppercase text-xs tracking-wider">
+                                {section === 'dos' ? '🚫 红黑榜 (做与不做)' : '🎯 阶段目标'}
+                            </div>
+                            <div className="p-4 space-y-2">
+                                {section === 'dos' ? (
+                                    <>
+                                        {GUIDE_CONTENT.dosAndDonts.dos.map(i => <div key={i} className="flex gap-2 text-sm text-gray-600"><i data-lucide="check-circle" className="w-4 h-4 text-green-500 shrink-0"></i>{i}</div>)}
+                                        <div className="h-px bg-gray-100 my-2"></div>
+                                        {GUIDE_CONTENT.dosAndDonts.donts.map(i => <div key={i} className="flex gap-2 text-sm text-gray-600"><i data-lucide="x-circle" className="w-4 h-4 text-red-500 shrink-0"></i>{i}</div>)}
+                                    </>
+                                ) : (
+                                    GUIDE_CONTENT.goals.map((g, idx) => (
+                                        <div key={idx} className="mb-3 last:mb-0">
+                                            <div className="font-bold text-rose-500 text-xs mb-1">{g.phase}</div>
+                                            {g.items.map(i => <div key={i} className="text-xs text-gray-600 pl-2 border-l-2 border-gray-200 mb-1">{i}</div>)}
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
 
-      {showInstallGuide && renderInstallGuide()}
+            // 统计页面
+            const StatsView = () => (
+                <div className="flex flex-col items-center justify-center h-[80vh] p-8 text-center text-gray-400">
+                    <div className="bg-gray-100 p-6 rounded-full mb-4"><i data-lucide="trophy" className="w-10 h-10 text-gray-300"></i></div>
+                    <h3 className="text-lg font-bold text-gray-600">打卡记录</h3>
+                    <p className="text-sm mt-2">已记录 {Object.keys(checkIns).length} 天</p>
+                    <p className="text-xs mt-8 opacity-50">坚持就是胜利，加油 Z！</p>
+                </div>
+            );
 
-      {/* 顶部标题栏 */}
-      <div className="fixed top-0 w-full bg-white/90 backdrop-blur-sm z-40 border-b border-gray-100 px-4 py-3 flex justify-between items-center pt-safe-top">
-        <h1 className="text-lg font-black text-rose-500 flex items-center gap-2">
-          <Activity className="w-5 h-5"/> ZHealth
-        </h1>
-        <button onClick={() => setShowInstallGuide(true)} className="p-2 bg-gray-100 rounded-full text-gray-500 active:bg-gray-200">
-           <Settings className="w-4 h-4"/>
-        </button>
-      </div>
+            return (
+                <div className="min-h-screen bg-gray-50">
+                    {activeTab === 'today' && <TodayView />}
+                    {activeTab === 'guide' && <GuideView />}
+                    {activeTab === 'stats' && <StatsView />}
+                    <NavBar />
+                </div>
+            );
+        };
 
-      {/* 主内容区 (留出顶部和底部导航的间距) */}
-      <main className="pt-20 px-4 max-w-md mx-auto min-h-screen">
-        {activeTab === 'today' && renderToday()}
-        {activeTab === 'guide' && renderGuide()}
-        {activeTab === 'stats' && (
-           <div className="text-center py-20 text-gray-500">
-             <Trophy className="w-16 h-16 mx-auto mb-4 text-gray-300"/>
-             <p>坚持打卡3天解锁统计图表</p>
-             <p className="text-xs mt-2">目前已记录: {Object.keys(checkIns).length} 天</p>
-           </div>
-        )}
-      </main>
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
 
-      {/* 底部导航栏 (iOS风格) */}
-      <nav className="fixed bottom-0 w-full bg-white border-t border-gray-200 pb-safe-bottom z-50 flex justify-around items-center px-2 py-2">
-        <NavButton active={activeTab === 'today'} onClick={() => setActiveTab('today')} icon={CheckCircle2} label="今日" />
-        <NavButton active={activeTab === 'guide'} onClick={() => setActiveTab('guide')} icon={BookOpen} label="指南" />
-        <NavButton active={activeTab === 'stats'} onClick={() => setActiveTab('stats')} icon={Activity} label="统计" />
-      </nav>
-
-      <style>{`
-        .safe-area-inset-top { padding-top: env(safe-area-inset-top); }
-        .pt-safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
-        .pb-safe-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
-        .h-safe-top { height: env(safe-area-inset-top); }
-        @keyframes zoom-in { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-      `}</style>
-    </div>
-  );
-}
-
-const NavButton = ({ active, onClick, icon: Icon, label }) => (
-  <button 
-    onClick={onClick}
-    className={`flex flex-col items-center justify-center w-full py-1 transition-all active:scale-90 ${active ? 'text-rose-500' : 'text-gray-400 hover:text-gray-600'}`}
-  >
-    <Icon className={`w-6 h-6 mb-1 ${active ? 'fill-current opacity-20' : ''}`} strokeWidth={active ? 2.5 : 2} />
-    <span className="text-[10px] font-medium">{label}</span>
-  </button>
-);
-
-          
